@@ -1,0 +1,101 @@
+<h1 class="text-2xl font-semibold mb-4">Admin Dashboard</h1>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  <section class="p-4 bg-white rounded-lg shadow md:col-span-2">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold">Policy Products</h2>
+      <button class="text-sm px-3 py-1.5 bg-gray-900 text-white rounded" (click)="loadPolicies()">Refresh</button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div *ngFor="let p of policies" class="flex flex-col rounded-lg border bg-white p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="text-lg font-semibold text-gray-900">{{ p.title || p.name || 'Policy' }}</h3>
+          <span class="text-xs text-gray-500">{{ p._id }}</span>
+        </div>
+        <p class="mt-1 text-sm text-gray-600">{{ p.description || '—' }}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-700">
+          <span *ngIf="p.premium">Premium: <b class="text-gray-900">${{ p.premium }}</b></span>
+          <span *ngIf="p.termMonths">Term: <b class="text-gray-900">{{ p.termMonths }} mo</b></span>
+        </div>
+        <div class="mt-4 flex items-center gap-2">
+          <button (click)="deletePolicy(p._id)" class="bg-red-600 text-white px-3 py-2 text-sm rounded hover:bg-red-700">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+    <form class="mt-4 grid grid-cols-1 sm:grid-cols-6 gap-2" (ngSubmit)="createPolicy()">
+      <input class="border rounded px-3 py-2" placeholder="Code" [(ngModel)]="policyForm.code" name="code" required />
+      <input class="border rounded px-3 py-2" placeholder="Title" [(ngModel)]="policyForm.title" name="title" required />
+      <input class="border rounded px-3 py-2" placeholder="Description" [(ngModel)]="policyForm.description" name="description" />
+      <input class="border rounded px-3 py-2" placeholder="Premium" type="number" [(ngModel)]="policyForm.premium" name="premium" required />
+      <input class="border rounded px-3 py-2" placeholder="Term (mo)" type="number" [(ngModel)]="policyForm.termMonths" name="termMonths" required />
+      <button class="bg-indigo-600 text-white rounded px-3 py-2">Create Policy</button>
+    </form>
+  </section>
+  <section class="p-4 bg-white rounded-lg shadow">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold">Agents</h2>
+      <button class="text-sm px-3 py-1.5 bg-gray-900 text-white rounded" (click)="loadAgents()">Refresh</button>
+    </div>
+    <div class="mt-2">
+      <div *ngIf="agents.length === 0" class="text-gray-500 text-sm">No agents found</div>
+      <div *ngFor="let a of agents" class="p-3 border rounded mb-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1">
+            <div class="font-medium">{{ a.name || 'Unknown Agent' }}</div>
+            <div class="text-sm text-gray-600">{{ a.email }}</div>
+            <div class="text-sm text-gray-600">ID: {{ a._id }}</div>
+          </div>
+          <button (click)="deleteAgent(a._id)" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 text-sm">Delete</button>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="text-sm font-semibold">Assigned Policies</h4>
+            <button class="text-xs px-2 py-1 bg-gray-900 text-white rounded" (click)="loadAssigned(a._id)">Refresh</button>
+          </div>
+          <div *ngIf="assigned[a._id]?.length === 0" class="text-xs text-gray-500">No policies assigned</div>
+          <div *ngFor="let p of assigned[a._id]" class="flex items-center justify-between gap-2 p-2 border rounded mb-1">
+            <div class="flex-1">
+              <div class="text-sm">{{ p.policyProductId?.title || p.policyProductId?.name || 'Policy' }}</div>
+              <div class="text-xs text-gray-600">Policy ID: {{ p._id }}</div>
+            </div>
+            <button class="bg-gray-200 hover:bg-gray-300 text-gray-900 text-xs px-2 py-1 rounded" (click)="unassign(a._id, p._id)">Remove</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form class="mt-3 grid grid-cols-1 gap-2" (ngSubmit)="createAgent()">
+      <input class="border rounded px-3 py-2" placeholder="Agent Name" [(ngModel)]="agentForm.name" name="name" required />
+      <input class="border rounded px-3 py-2" placeholder="Email" type="email" [(ngModel)]="agentForm.email" name="email" required />
+      <input class="border rounded px-3 py-2" placeholder="Password" type="password" [(ngModel)]="agentForm.password" name="password" required />
+      <button class="bg-indigo-600 text-white rounded px-3 py-2">Create Agent</button>
+    </form>
+    <form class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2" (ngSubmit)="assign()">
+      <input class="border rounded px-3 py-2" placeholder="Agent ID" [(ngModel)]="assignForm.agentId" name="agentId" />
+      <input class="border rounded px-3 py-2" placeholder="User Policy ID (from My Policies)" [(ngModel)]="assignForm.policyId" name="policyId" />
+      <button class="bg-indigo-600 text-white rounded px-3 py-2">Assign</button>
+    </form>
+  </section>
+  
+  <section class="p-4 bg-white rounded-lg shadow md:col-span-2">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold">Customer Policy Requests</h2>
+      <button class="text-sm px-3 py-1.5 bg-gray-900 text-white rounded" (click)="loadUserPolicies()">Refresh</button>
+    </div>
+    <div class="mt-2">
+      <div *ngIf="userPolicies.length === 0" class="text-gray-500 text-sm">No customer policy requests found</div>
+      <div *ngFor="let up of userPolicies" class="flex items-center justify-between gap-2 p-3 border rounded mb-2">
+        <div class="flex-1">
+          <div class="font-medium">{{ up.policyProductId?.title || up.policyProductId?.name || 'Unknown Policy' }}</div>
+          <div class="text-sm text-gray-600">Customer: {{ up.userId?.name || up.userId?.email || 'Unknown' }}</div>
+          <div class="text-sm text-gray-600">Status: {{ up.status }}</div>
+          <div class="text-sm text-gray-600">Agent: {{ up.assignedAgentId?.name || 'Not assigned' }}</div>
+          <div class="text-sm text-gray-600">ID: {{ up._id }}</div>
+        </div>
+        <button (click)="deleteUserPolicy(up._id)" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 text-sm">
+          Delete
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

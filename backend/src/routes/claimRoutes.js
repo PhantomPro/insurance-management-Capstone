@@ -1,0 +1,10 @@
+import express from 'express';
+import * as ctrl from '../controllers/claimController.js';
+import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { permit } from '../middlewares/roleMiddleware.js';
+const r = express.Router();
+r.post('/', authMiddleware, permit('customer'), ctrl.submit);
+r.get('/', authMiddleware, permit('customer','agent','admin'), ctrl.list);
+r.get('/:id', authMiddleware, permit('customer','agent','admin'), ctrl.getById);
+r.put('/:id/status', authMiddleware, permit('agent','admin'), ctrl.updateStatus);
+export default r;
